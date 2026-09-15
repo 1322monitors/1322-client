@@ -1,6 +1,6 @@
 {
   "name": "1322-client",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "Unified TypeScript/JavaScript client for the 1322 real-time social monitoring API (X/Twitter, Truth Social, Instagram, YouTube, Binance Square, News).",
   "keywords": [
     "1322",

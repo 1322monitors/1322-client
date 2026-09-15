@@ -2,11 +2,7 @@
 
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue?style=flat-square)](LICENSE) [![Built for 1322.io](https://img.shields.io/badge/built%20for-1322.io-3b82f6?style=flat-square)](https://1322.io)
 
-Unified TypeScript/JavaScript client for the [1322](https://1322.io) real-time
-social monitoring API. One `createClient()` call, one consistent
-`connect()` / `on()` / `track()` shape, across all six platforms 1322
-covers: **X (Twitter), Truth Social, Instagram, YouTube, Binance Square, and
-News**.
+Unified TypeScript/JavaScript client for the 1322 real-time social monitoring API: one `createClient()` and one `connect()` / `on()` / `track()` shape across X (Twitter), Truth Social, Instagram, YouTube, Binance Square and news, with typed events, automatic reconnect and the tracked-list REST calls. X delivery is typically 150-250ms after publication. Install from npm with `npm install 1322-client` (Node 18+, ESM and CommonJS). Maintained by the 1322 team.
 
 1322 already publishes six separate single-platform example repos (one
 WebSocket client each, in Node/Python). This package replaces "pick the repo
@@ -19,8 +15,13 @@ Full endpoint and payload reference: **[1322.io/docs](https://1322.io/docs)**.
 
 ## Install
 
-Not yet published to npm (see [Status](#status) below). Install straight from
-GitHub, which works today:
+From npm (published 2026-07-28, 0.1.0):
+
+```bash
+npm install 1322-client
+```
+
+Or straight from GitHub, if you want the unreleased `main`:
 
 ```bash
 npm install git+https://github.com/SisoSol/1322-client.git
@@ -30,12 +31,6 @@ npm install git+https://github.com/SisoSol/1322-client.git
 resolves it to an SSH git URL by default -- it'll fail with a confusing
 `Permission denied (publickey)` error on any machine without an SSH key
 registered on GitHub. The `git+https://` form above always works.)
-
-Once published to npm:
-
-```bash
-npm install 1322-client
-```
 
 Requires Node.js 18+. Ships both ESM and CommonJS builds with bundled
 `.d.ts` types.
@@ -142,6 +137,8 @@ client.on("post", (post) => {
 await client.connect();
 await client.track("realDonaldTrump");
 ```
+
+Note: Trump Media's official Truth API launched on August 1, 2026 as a licensed institutional feed of about 10 of the platform's highest-ranking accounts (Fortune, 2026-08-12: more than ten customers at $60,000-$100,000 per month). There is no public self-serve Truth Social developer API. This client talks to 1322's independent feed, which covers any public Truth Social account you add to your tracked list.
 
 ### Instagram
 
@@ -272,12 +269,7 @@ import { TweetMergeCache, mergeIncomingTweet } from "1322-client";
 
 ## Status
 
-This package is feature-complete and tested but **not yet published to
-npm** -- install with `npm install git+https://github.com/SisoSol/1322-client.git`
-in the meantime (see [Install](#install)). The package name is the unscoped
-`1322-client`; a scoped `@1322/client` alias may be published later if a
-`1322` npm organization is set up, but unscoped works today without any
-extra account setup.
+Published on npm as the unscoped `1322-client`.
 
 ## Development
 
@@ -300,7 +292,11 @@ key, so live-network behavior isn't covered by this suite.
 - [1322.io](https://1322.io) -- the product this package is a client for
 - [1322.io/docs](https://1322.io/docs) -- full endpoint and payload reference
 - [1322.io/pricing](https://1322.io/pricing) -- plans start at $150/month (YouTube) and $250/month (X)
-- Single-platform example scripts: [social-monitor-examples](https://github.com/SisoSol/social-monitor-examples), [binance-square-realtime](https://github.com/SisoSol/binance-square-realtime)
+- [1322-python](https://github.com/SisoSol/1322-python) -- the async Python client
+- [social-monitor-examples](https://github.com/SisoSol/social-monitor-examples) -- minimal per-platform consumers
+- [1322-benchmark](https://github.com/SisoSol/1322-benchmark) -- vendor-neutral latency CLI
+- [twitter-websocket-client](https://github.com/SisoSol/twitter-websocket-client) -- the raw-WebSocket X example this client replaces
+- Single-platform example scripts: [binance-square-realtime](https://github.com/SisoSol/binance-square-realtime)
 
 ## License
 
