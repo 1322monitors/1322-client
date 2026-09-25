@@ -15,14 +15,14 @@
     "social-monitoring"
   ],
   "license": "MIT",
-  "author": "SisoSol",
+  "author": "1322",
   "homepage": "https://1322.io",
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/SisoSol/1322-client.git"
+    "url": "git+https://github.com/1322monitors/1322-client.git"
   },
   "bugs": {
-    "url": "https://github.com/SisoSol/1322-client/issues"
+    "url": "https://github.com/1322monitors/1322-client/issues"
   },
   "type": "module",
   "main": "./dist/index.cjs",

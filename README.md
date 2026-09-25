@@ -24,10 +24,10 @@ npm install 1322-client
 Or straight from GitHub, if you want the unreleased `main`:
 
 ```bash
-npm install git+https://github.com/SisoSol/1322-client.git
+npm install git+https://github.com/1322monitors/1322-client.git
 ```
 
-(The shorter `npm install github:SisoSol/1322-client` form works too, but npm
+(The shorter `npm install github:1322monitors/1322-client` form works too, but npm
 resolves it to an SSH git URL by default -- it'll fail with a confusing
 `Permission denied (publickey)` error on any machine without an SSH key
 registered on GitHub. The `git+https://` form above always works.)
@@ -292,11 +292,11 @@ key, so live-network behavior isn't covered by this suite.
 - [1322.io](https://1322.io) -- the product this package is a client for
 - [1322.io/docs](https://1322.io/docs) -- full endpoint and payload reference
 - [1322.io/pricing](https://1322.io/pricing) -- plans start at $150/month (YouTube) and $250/month (X)
-- [1322-python](https://github.com/SisoSol/1322-python) -- the async Python client
-- [social-monitor-examples](https://github.com/SisoSol/social-monitor-examples) -- minimal per-platform consumers
-- [1322-benchmark](https://github.com/SisoSol/1322-benchmark) -- vendor-neutral latency CLI
-- [twitter-websocket-client](https://github.com/SisoSol/twitter-websocket-client) -- the raw-WebSocket X example this client replaces
-- Single-platform example scripts: [binance-square-realtime](https://github.com/SisoSol/binance-square-realtime)
+- [1322-python](https://github.com/1322monitors/1322-python) -- the async Python client
+- [social-monitor-examples](https://github.com/1322monitors/social-monitor-examples) -- minimal per-platform consumers
+- [1322-benchmark](https://github.com/1322monitors/1322-benchmark) -- vendor-neutral latency CLI
+- [twitter-websocket-client](https://github.com/1322monitors/twitter-websocket-client) -- the raw-WebSocket X example this client replaces
+- Single-platform example scripts: [binance-square-realtime](https://github.com/1322monitors/binance-square-realtime)
 
 ## License
 
