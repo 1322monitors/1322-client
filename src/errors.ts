@@ -15,9 +15,9 @@ export class ConfigError extends OneThreeTwoTwoError {
 }
 
 /**
- * Thrown when calling a method that a platform does not support, or does not
- * publicly document. See the "Platform capability matrix" section of the
- * README for exactly what is available per platform.
+ * Thrown when calling a method this client does not wrap for a platform
+ * (today: `track()` / `untrack()` / `list()` on the YouTube client). See the
+ * "Sources" section of the README for exactly what is available per platform.
  */
 export class NotSupportedError extends OneThreeTwoTwoError {
   constructor(message: string) {

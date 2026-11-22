@@ -5,18 +5,18 @@ import { ConfigError, NotSupportedError } from "../../errors.js";
 import type { UploadMessage, UpgradeMessage, DeletionMessage, YouTubeTrackerMessage } from "./types.js";
 
 const NOT_SUPPORTED_MESSAGE =
-  "YouTube management endpoints (track/untrack/list) are not published on https://1322.io/docs at this time -- " +
-  "the docs only cover the WebSocket event payloads. Manage tracked channels from the 1322 dashboard, or reach " +
-  "out to support@1322.io / https://discord.gg/1322 for API-based management.";
+  "YouTube track/untrack/list are not wrapped by this client yet. They are documented at https://1322.io/docs/youtube " +
+  "(REST base https://youtube.1322.io: POST /v1/track, POST /v1/untrack, GET /v1/list, with your API key in the " +
+  "X-Api-Key header). Call them directly, or manage tracked channels from the 1322 dashboard.";
 
 export interface YouTubeClientConfig extends CommonClientOptions {
   platform: "youtube";
   /**
-   * The full YouTube tracker WebSocket URL for your account (including any
-   * auth query parameter it requires), as issued in your 1322 dashboard.
-   * Required: https://1322.io/docs does not publish a fixed base
-   * URL/path/auth format for this platform, so it can't be constructed
-   * from an `apiKey` the way the other five platforms' clients do.
+   * The full YouTube WebSocket URL for your account, including the WS key:
+   * `ws_url` + "?key=" + `ws_key`, both returned by `GET /v1/dashboard` on
+   * https://youtube.1322.io and shown on the API access page in your 1322
+   * dashboard (see https://1322.io/docs/youtube). Required: this client does
+   * not fetch them for you yet.
    */
   wsUrl: string;
   /**
@@ -42,7 +42,7 @@ export class YouTubeClient extends BaseClient<YouTubeClientEvents> {
     super();
     if (!config.wsUrl) {
       throw new ConfigError(
-        'youtube client: `wsUrl` is required. https://1322.io/docs does not publish a fixed WebSocket URL format for YouTube; copy the full URL issued for your account from the 1322 dashboard.'
+        'youtube client: `wsUrl` is required. Build it as ws_url + "?key=" + ws_key from GET /v1/dashboard on https://youtube.1322.io, or copy both from the API access page in your 1322 dashboard (see https://1322.io/docs/youtube).'
       );
     }
 
@@ -97,7 +97,7 @@ export class YouTubeClient extends BaseClient<YouTubeClientEvents> {
   }
 
   // ---- Management API ----
-  // Not documented for YouTube -- see NOT_SUPPORTED_MESSAGE.
+  // Documented at https://1322.io/docs/youtube but not wrapped yet -- see NOT_SUPPORTED_MESSAGE.
 
   list(): never {
     throw new NotSupportedError(NOT_SUPPORTED_MESSAGE);

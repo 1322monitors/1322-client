@@ -222,9 +222,9 @@ describe("per-platform event parsing/typing", () => {
     socket.triggerMessage(JSON.stringify(deletion));
     expect(deletions).toEqual([deletion]);
 
-    // Management endpoints are intentionally unsupported for YouTube (undocumented).
-    expect(() => client.track()).toThrow(/not published/);
-    expect(() => client.untrack()).toThrow(/not published/);
-    expect(() => client.list()).toThrow(/not published/);
+    // YouTube REST is documented at 1322.io/docs/youtube but not wrapped by this client yet.
+    expect(() => client.track()).toThrow(/not wrapped/);
+    expect(() => client.untrack()).toThrow(/not wrapped/);
+    expect(() => client.list()).toThrow(/not wrapped/);
   });
 });

@@ -1,21 +1,20 @@
 # 1322-client
 
-[![License: MIT](https://img.shields.io/badge/license-MIT-blue?style=flat-square)](LICENSE) [![Built for 1322.io](https://img.shields.io/badge/built%20for-1322.io-3b82f6?style=flat-square)](https://1322.io)
+[![License: MIT](https://img.shields.io/badge/license-MIT-blue?style=flat-square)](LICENSE) [![Built for 1322.io](https://img.shields.io/badge/built%20for-1322.io-3b82f6?style=flat-square)](https://1322.io/docs)
 
-Unified TypeScript/JavaScript client for the 1322 real-time social monitoring API: one `createClient()` and one `connect()` / `on()` / `track()` shape across X (Twitter), Truth Social, Instagram, YouTube, Binance Square and news, with typed events, automatic reconnect and the tracked-list REST calls. X delivery is typically 150-250ms after publication. Install from npm with `npm install 1322-client` (Node 18+, ESM and CommonJS). Maintained by the 1322 team.
+TypeScript/JavaScript client for 1322's real-time feeds for X (Twitter), Truth Social, Instagram, YouTube, Binance Square and News: six of 1322's eight sources. It gives every source the same `createClient()` / `connect()` / `on()` / `track()` shape, with typed events, automatic reconnect and the tracked-list REST calls. Install it from npm with `npm install 1322-client` (Node 18+, ESM and CommonJS). Maintained by 1322 Monitors.
 
-1322 already publishes six separate single-platform example repos (one
-WebSocket client each, in Node/Python). This package replaces "pick the repo
-for your platform and copy the script" with an installable client: proper
-types for every event and REST payload, automatic reconnect with the
-documented backoff, and -- for X specifically -- the additive-merge/dedup
-logic the docs recommend you implement yourself.
+Each source has its own WebSocket feed and key, managed in one dashboard. A client you create here talks to one source with that source's key; create one client per source you use.
+
+TikTok and FOMO are not in this client yet; see [1322.io/docs/tiktok](https://1322.io/docs/tiktok) and [1322.io/docs/fomo](https://1322.io/docs/fomo).
+
+Standard X delivery is typically 150-250ms. Plans from $79/month (FOMO Lite); X from $250/month for 100 accounts. A one-day evaluation is available on request, reviewed by the team, no card.
 
 Full endpoint and payload reference: **[1322.io/docs](https://1322.io/docs)**.
 
 ## Install
 
-From npm (published 2026-07-28, 0.1.0):
+From npm:
 
 ```bash
 npm install 1322-client
@@ -33,7 +32,8 @@ resolves it to an SSH git URL by default -- it'll fail with a confusing
 registered on GitHub. The `git+https://` form above always works.)
 
 Requires Node.js 18+. Ships both ESM and CommonJS builds with bundled
-`.d.ts` types.
+`.d.ts` types. Run it on your own server: your API key is private, and the
+REST endpoints are not built for cross-origin (CORS) browser requests.
 
 ## Quick start
 
@@ -54,32 +54,37 @@ narrows the config fields, event names, and payload types to match --
 `client.on("tweet", ...)` only exists (and is only typed as a merged X tweet)
 when `platform: "x"`.
 
-## Platform capability matrix
+## Sources
 
 Every client exposes the same shape: `connect()`, `disconnect()`,
 `isConnected()`, `on()` / `off()` / `once()`, and the lifecycle events `open`,
-`close`, `error`, `reconnecting`, `message`. What differs per platform is the
+`close`, `error`, `reconnecting`, `message`. What differs per source is the
 data events and the management (`track()` / `untrack()` / `list()`) methods,
-because that's what the underlying 1322 API actually looks like per platform
--- see [1322.io/docs](https://1322.io/docs) for the authoritative contract
-each of these maps to.
+because each source has its own documented API.
 
-| Platform | `platform` value | Data events | `track()` / `untrack()` / `list()` |
-| --- | --- | --- | --- |
-| X / Twitter | `"x"` | `tweetMiniUpdate`, `tweetUpdate`, `tweetExpanded`, `tweetFull`, `tweetDeleted`, `profileUpdate`, `profilePinned`, `profileUnpinned`, `followingUpdate`, and merged `tweet` | Yes (`GET/POST/DELETE /v1/tracked`) |
-| Truth Social | `"truth"` | `post` | Yes (`POST /v1/track`, `/v1/untrack`, `GET /v1/list`) |
-| Instagram | `"instagram"` | `post` | Yes (`POST /v1/track`, `/v1/untrack`, `GET /v1/list`) |
-| News | `"news"` | `article` | Yes, as subscribe/unsubscribe to named feeds |
-| Binance Square | `"binance"` | `post`, `pinUpdate` | Yes (`POST /v1/track`, `/v1/untrack`) |
-| YouTube | `"youtube"` | `upload`, `upgrade`, `deletion` | **No** -- see [YouTube](#youtube) below |
+| Source | `platform` value | Data events | `track()` / `untrack()` / `list()` | Docs |
+| --- | --- | --- | --- | --- |
+| X (Twitter) | `"x"` | `tweetMiniUpdate`, `tweetUpdate`, `tweetExpanded`, `tweetFull`, `tweetDeleted`, `profileUpdate`, `profilePinned`, `profileUnpinned`, `followingUpdate`, and merged `tweet` | Yes (`GET` / `POST` / `DELETE /v1/tracked`) | [1322.io/docs/x](https://1322.io/docs/x) |
+| Truth Social | `"truth"` | `post` | Yes (`POST /v1/track`, `POST /v1/untrack`, `GET /v1/list`) | [1322.io/docs/truth](https://1322.io/docs/truth) |
+| Instagram | `"instagram"` | `post` | Yes (`POST /v1/track`, `POST /v1/untrack`, `GET /v1/list`) | [1322.io/docs/instagram](https://1322.io/docs/instagram) |
+| YouTube | `"youtube"` | `upload`, `upgrade`, `deletion` | Not wrapped yet -- see [YouTube](#youtube) | [1322.io/docs/youtube](https://1322.io/docs/youtube) |
+| Binance Square | `"binance"` | `post`, `pinUpdate` | Yes (`POST /v1/track`, `POST /v1/untrack`; `list()` reads `GET /v1/dashboard`) | [1322.io/docs/binance](https://1322.io/docs/binance) |
+| News | `"news"` | `article` | Yes, as subscribe/unsubscribe to named feeds (`POST /v1/subscribe`, `POST /v1/unsubscribe`; `list()` reads `GET /v1/dashboard`) | [1322.io/docs/news](https://1322.io/docs/news) |
+| TikTok | -- | Not in this client yet | -- | [1322.io/docs/tiktok](https://1322.io/docs/tiktok) |
+| FOMO | -- | Not in this client yet | -- | [1322.io/docs/fomo](https://1322.io/docs/fomo) |
+
+Extra REST helpers: X has `keys()`, `getTweet(id, { full, expanded })`,
+`resolveUsername()` and `health()`; Truth Social has `health()`, `status()`
+and `limits()`; Instagram has `health()` and `limits()`; Binance Square and
+News have `dashboard()`.
 
 ## Examples
 
-Every example below uses a placeholder key. Never commit a real one -- copy
-[`.env.example`](.env.example) to `.env` and load your keys from environment
-variables instead.
+Every example below uses a placeholder key and fictional accounts. Never
+commit a real key -- copy [`.env.example`](.env.example) to `.env` and load
+your keys from environment variables instead.
 
-### X / Twitter
+### X (Twitter)
 
 ```ts
 import { createClient } from "1322-client";
@@ -94,12 +99,12 @@ const client = createClient({
 // consumers. Fires again every time a richer stage (mini -> update ->
 // expanded -> full) arrives for the same tweet id.
 client.on("tweet", (tweet) => {
-  console.log(tweet.id, tweet.body.text, tweet.media.images);
+  console.log(tweet.id, tweet.type, tweet.body.text, tweet.media.images);
 });
 
 // Or handle each documented stage/event individually:
 client.on("tweetDeleted", ({ tweet, deletedAt }) => {
-  console.log(`deleted: ${tweet.id} at ${new Date(deletedAt).toISOString()}`);
+  console.log("deleted:", tweet.id, deletedAt); // deletedAt is the frame's deleted_at
 });
 
 client.on("reconnecting", ({ attempt, delayMs }) => {
@@ -109,13 +114,18 @@ client.on("reconnecting", ({ attempt, delayMs }) => {
 await client.connect();
 
 // Management API
-await client.track(["elonmusk", "twitter"]); // comma-joined, resolved server-side
+await client.track(["exampledesk", "examplefounder"]); // comma-joined, resolved server-side
 await client.list();
 ```
 
-`tier: "hybrid"` opens both the Normal and Ultimate WebSocket streams at once
-(pass `ultimateApiKey`) and deduplicates tweets between them by id, per the
-"Hybrid Clients" guidance in the docs.
+Each X stream has its own key: the normal key for the normal stream, the
+ultimate key for the ultimate stream (`GET /v1/keys`, wrapped as `keys()`,
+lists both on a hybrid plan). `tier: "hybrid"` opens both streams at once
+(pass `ultimateApiKey`) and deduplicates tweets between them by `tweet.id`,
+per the "Hybrid Clients" guidance in the docs. The client sends your key as
+the `X-API-Key` header on REST calls and as the `token` query parameter on
+the WebSocket. The stream picks up tracked-list changes on its own, so there
+is no need to reconnect after `track()` / `untrack()`.
 
 ### Truth Social
 
@@ -124,27 +134,39 @@ import { createClient } from "1322-client";
 
 const client = createClient({
   platform: "truth",
-  apiKey: "YOUR_API_KEY_HERE",
-  // Path + key are issued per-account in your 1322 dashboard configuration
-  // -- there is no REST endpoint that discovers them, unlike News/Binance.
+  apiKey: "YOUR_API_KEY_HERE", // REST calls
+  // The WebSocket path and WS key are on the API access page in your
+  // dashboard. Its Copy URL button gives the complete WebSocket URL, which
+  // you can pass as `wsUrl` instead.
   wsPath: "YOUR_WS_PATH_HERE",
+  wsKey: "YOUR_WS_KEY_HERE",
 });
 
 client.on("post", (post) => {
-  console.log(`@${post.username}: ${post.text}`);
+  const kind = post.is_retruth ? "retruth" : post.is_quote ? "quote" : "post";
+  console.log(`${kind} @${post.username}: ${post.text}`);
 });
 
 await client.connect();
-await client.track("realDonaldTrump");
+await client.track("examplecampaign");
 ```
 
-Note: Trump Media's official Truth API launched on August 1, 2026 as a licensed institutional feed of about 10 of the platform's highest-ranking accounts (Fortune, 2026-08-12: more than ten customers at $60,000-$100,000 per month). There is no public self-serve Truth Social developer API. This client talks to 1322's independent feed, which covers any public Truth Social account you add to your tracked list.
+Every Truth Social frame is a post object; dedupe on `post.key`. On a
+retruth or quote, `username` is the outer account, `retruth_of` holds the
+original author and `quoted` holds the quoted post. If you omit `wsKey`, the
+client falls back to `apiKey`.
+
+Truth Social's official API (Trump Media, live since August 1, 2026) is a
+licensed institutional feed covering 10 high-profile accounts, with no public
+sign-up. 1322 is not affiliated with Trump Media; this client uses 1322's
+Truth Social feed, which covers any public account on your tracked list.
 
 ### Instagram
 
 ```ts
 import { createClient } from "1322-client";
 
+// One API key covers REST and the WebSocket.
 const client = createClient({ platform: "instagram", apiKey: "YOUR_API_KEY_HERE" });
 
 client.on("post", (post) => {
@@ -152,8 +174,13 @@ client.on("post", (post) => {
 });
 
 await client.connect();
-await client.track("natgeo");
+await client.track("examplebrand");
 ```
+
+`post_type` is `post`, `reel`, `story` or `carousel`; dedupe on `post.key`.
+Fields such as `is_collab`, `collab_with`, `is_pinned`,
+`is_paid_partnership` and `location` appear only when the post has that
+context.
 
 ### News
 
@@ -163,14 +190,18 @@ import { createClient } from "1322-client";
 const client = createClient({ platform: "news", apiKey: "YOUR_API_KEY_HERE" });
 
 client.on("article", (article) => {
-  console.log(`[${article.feed}] ${article.title}`);
+  console.log(`[${article.feed}] ${article.title} ${article.url}`);
 });
 
-// wsPath/wsKey are optional -- if omitted, connect() fetches them from
-// GET /v1/dashboard automatically before opening the socket.
+// wsPath/wsKey are optional -- if omitted, connect() reads ws_path and ws_key
+// from GET /v1/dashboard before opening the socket.
 await client.connect();
 await client.track("BBC News"); // subscribes to the named feed
 ```
+
+Feed names must match the available feeds list at
+[1322.io/docs/news](https://1322.io/docs/news) exactly. Dedupe on
+`article.guid`.
 
 ### Binance Square
 
@@ -180,16 +211,20 @@ import { createClient } from "1322-client";
 const client = createClient({ platform: "binance", apiKey: "YOUR_API_KEY_HERE" });
 
 client.on("post", (post) => {
-  console.log(`@${post.username}: ${post.text ?? post.title} ${post.coin_pairs?.join(",") ?? ""}`);
+  console.log(`@${post.username}: ${post.text ?? post.title ?? ""} ${post.coin_pairs?.join(",") ?? ""}`);
 });
 
 client.on("pinUpdate", (update) => {
   console.log(`pin change for @${update.username}`);
 });
 
-await client.connect(); // wsPath/wsKey auto-fetched from GET /v1/dashboard if omitted
-await client.track("CZ_Binance");
+await client.connect(); // ws_path/ws_key read from GET /v1/dashboard if omitted
+await client.track("examplecrypto");
 ```
+
+Every Binance Square frame is `{ type, data }`; the client emits `data` as
+`post` for `binance.post` and as `pinUpdate` for `binance.pin.update`. On a
+reply, `is_reply` is true and the parent post is under `reply_to`.
 
 ### YouTube
 
@@ -198,20 +233,28 @@ import { createClient } from "1322-client";
 
 const client = createClient({
   platform: "youtube",
-  // https://1322.io/docs does not publish a fixed base URL, path format, or
-  // auth scheme for the YouTube WebSocket the way it does for the other
-  // five platforms -- copy the exact URL issued for your account from the
-  // 1322 dashboard. track()/untrack()/list() are unavailable for the same
-  // reason; manage tracked channels from the dashboard.
+  // ws_url + "?key=" + ws_key, both from GET /v1/dashboard on
+  // https://youtube.1322.io or the API access page in your dashboard.
   wsUrl: "YOUR_YOUTUBE_WS_URL_HERE",
 });
 
-client.on("upload", (msg) => console.log(`new ${msg.subtype}: ${msg.video.title}`));
-client.on("upgrade", (msg) => console.log(`thumbnail upgraded: ${msg.upgrade.video_id}`));
+client.on("upload", (msg) => console.log(`new ${msg.subtype}: ${msg.video.title ?? msg.video.url}`));
+client.on("upgrade", (msg) => console.log(`new image for ${msg.upgrade.video_id}: ${msg.upgrade.url}`));
 client.on("deletion", (msg) => console.log(`removed: ${msg.video.id}`));
 
 await client.connect();
 ```
+
+This client wraps the YouTube WebSocket only. YouTube REST (track/untrack/list,
+plus `GET /v1/dashboard`) is documented at
+[1322.io/docs/youtube](https://1322.io/docs/youtube) and not wrapped yet:
+`track()`, `untrack()` and `list()` on the YouTube client throw a
+`NotSupportedError`. Call those endpoints directly with your API key, or
+manage channels in the dashboard.
+
+`upload` (subtype `video` or `short`) is the primary event. `upgrade` is
+conditional and most videos never produce one; match it to an upload by
+`upgrade.video_id`. `deletion` is an independent, later event.
 
 ## Reconnect behavior
 
@@ -269,34 +312,33 @@ import { TweetMergeCache, mergeIncomingTweet } from "1322-client";
 
 ## Status
 
-Published on npm as the unscoped `1322-client`.
+Published on npm as the unscoped `1322-client`. Changes are listed in
+[CHANGELOG.md](CHANGELOG.md).
 
 ## Development
 
 ```bash
-npm install
+npm ci
 npm run build      # tsup -> dist/ (ESM + CJS + .d.ts)
 npm run typecheck   # tsc --noEmit
 npm test            # vitest run
 ```
 
 Tests cover reconnect backoff math, the WebSocket reconnect engine (fake
-socket + fake timers, no network), the X additive-merge/dedup logic, per-platform
-event parsing against real doc-derived payload shapes, the REST helper, and
-config validation. They intentionally do not hit the live 1322 API -- there's
-no way to test against real X/Truth/Instagram/etc. data without a paid API
-key, so live-network behavior isn't covered by this suite.
+socket + fake timers, no network), the X additive-merge/dedup logic,
+per-source event parsing against doc-derived payload shapes, the REST
+helper, and config validation. They intentionally do not hit the live 1322
+API, so live-network behavior isn't covered by this suite.
 
 ## Related
 
-- [1322.io](https://1322.io) -- the product this package is a client for
-- [1322.io/docs](https://1322.io/docs) -- full endpoint and payload reference
-- [1322.io/pricing](https://1322.io/pricing) -- plans start at $150/month (YouTube) and $250/month (X)
+- [1322.io/docs](https://1322.io/docs) -- full endpoint and payload reference for all eight sources
 - [1322-python](https://github.com/1322monitors/1322-python) -- the async Python client
-- [social-monitor-examples](https://github.com/1322monitors/social-monitor-examples) -- minimal per-platform consumers
-- [1322-benchmark](https://github.com/1322monitors/1322-benchmark) -- vendor-neutral latency CLI
-- [twitter-websocket-client](https://github.com/1322monitors/twitter-websocket-client) -- the raw-WebSocket X example this client replaces
-- Single-platform example scripts: [binance-square-realtime](https://github.com/1322monitors/binance-square-realtime)
+- [social-monitor-examples](https://github.com/1322monitors/social-monitor-examples) -- minimal per-source consumers, including TikTok and FOMO
+- [twitter-websocket-client](https://github.com/1322monitors/twitter-websocket-client) -- the raw-WebSocket X example
+- [truthsocial-stream](https://github.com/1322monitors/truthsocial-stream) -- Truth Social example
+- [instagram-realtime](https://github.com/1322monitors/instagram-realtime) -- Instagram example
+- [binance-square-realtime](https://github.com/1322monitors/binance-square-realtime) -- Binance Square example
 
 ## License
 

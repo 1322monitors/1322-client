@@ -1,9 +1,8 @@
-// Types transcribed from https://1322.io/docs (YouTube section). Unlike the
-// other five platforms, the YouTube docs page only publishes the event
-// payload shapes (triple event model: upload, upgrade, deletion) -- it does
-// not publish a base REST URL, a WebSocket URL/path format, or any
-// management (track/untrack/list) endpoints. See `YouTubeClientConfig` and
-// `YouTubeClient` in ./client.ts for how this package handles that gap.
+// Types for the YouTube WebSocket frames (upload, upgrade, deletion)
+// documented at https://1322.io/docs/youtube. The YouTube REST endpoints
+// (GET /v1/dashboard, POST /v1/track, POST /v1/untrack, GET /v1/list on
+// https://youtube.1322.io) are documented there too but are not wrapped by
+// this client yet -- see `YouTubeClient` in ./client.ts.
 
 export interface UploadMessage {
   type: "upload";
