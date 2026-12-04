@@ -8,7 +8,7 @@ Each source has its own WebSocket feed and key, managed in one dashboard. A clie
 
 TikTok and FOMO are not in this client yet; see [1322.io/docs/tiktok](https://1322.io/docs/tiktok) and [1322.io/docs/fomo](https://1322.io/docs/fomo).
 
-Standard X delivery is typically 150-250ms. Plans from $79/month (FOMO Lite); X from $250/month for 100 accounts. A one-day evaluation is available on request, reviewed by the team, no card.
+Standard X delivery runs 150-250ms, measured daily. Plans from $79/month (FOMO Lite); X from $250/month for 100 accounts. A one-day evaluation is available on request, reviewed by the team, no card.
 
 Full endpoint and payload reference: **[1322.io/docs](https://1322.io/docs)**.
 
