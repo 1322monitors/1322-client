@@ -8,7 +8,7 @@ Each source has its own WebSocket feed and key, managed in one dashboard. A clie
 
 TikTok and FOMO are not in this client yet; see [1322.io/docs/tiktok](https://1322.io/docs/tiktok) and [1322.io/docs/fomo](https://1322.io/docs/fomo).
 
-Standard X delivery runs 150-250ms, measured daily. Plans from $79/month (FOMO Lite); X from $250/month for 100 accounts. A one-day evaluation is available on request, reviewed by the team, no card.
+Standard X delivery runs 150-250ms from publication on X, measured daily; selected X Ultimate accounts average ~100ms, measured. Truth Social's regular lanes run 150-250ms, and its @realDonaldTrump and @WhiteHouse priority lanes ~50ms average from the moment a post goes public. Instagram runs at a ~350ms median from the moment a post goes public on Instagram; YouTube uploads and Shorts and Binance Square posts arrive sub-second from the moment they go public, and News articles sub-second from the moment the outlet publishes them. Plans from $79/month (FOMO Lite); X from $250/month for 100 accounts. A one-day evaluation is available on request, reviewed by the team, no card.
 
 Full endpoint and payload reference: **[1322.io/docs](https://1322.io/docs)**.
 
@@ -156,10 +156,14 @@ retruth or quote, `username` is the outer account, `retruth_of` holds the
 original author and `quoted` holds the quoted post. If you omit `wsKey`, the
 client falls back to `apiKey`.
 
-Truth Social's official API (Trump Media, live since August 1, 2026) is a
-licensed institutional feed covering 10 high-profile accounts, with no public
-sign-up. 1322 is not affiliated with Trump Media; this client uses 1322's
-Truth Social feed, which covers any public account on your tracked list.
+No Truth API contract is needed: Trump Media's interim CEO said Truth API
+contracts generally run $60,000-$100,000 a month (CBS News), while 1322 tracks
+any public Truth Social account from $300 a month. Trump Media's Truth API
+(live to institutions since August 1, 2026) is a licensed feed limited to
+certain top Truth Social accounts, with no public sign-up. 1322 is not
+affiliated with Trump Media and neither sells nor resells the Truth API; this
+client uses 1322's Truth Social feed, which covers any public account on your
+tracked list.
 
 ### Instagram
 
@@ -181,6 +185,12 @@ await client.track("examplebrand");
 Fields such as `is_collab`, `collab_with`, `is_pinned`,
 `is_paid_partnership` and `location` appear only when the post has that
 context.
+
+Meta's Instagram Graph API covers accounts that authorize your app, plus
+limited on-request lookups of other Business and Creator accounts, and returns
+no other account's Stories; 1322's Instagram feed covers any public
+account, Stories included, with no Meta app, from $300/month for 5 accounts
+with the WebSocket included.
 
 ### News
 
