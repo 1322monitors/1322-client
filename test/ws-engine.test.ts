@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { WsConnectionEngine, type WebSocketCtor } from "../src/ws-connection.js";
+import { WsConnectionEngine, resolveWebSocketImpl, type WebSocketCtor } from "../src/ws-connection.js";
 import { FakeWebSocket } from "./fixtures/fake-ws.js";
 
 const latest = FakeWebSocket.latest;
@@ -135,5 +135,31 @@ describe("WsConnectionEngine", () => {
 
     await vi.advanceTimersByTimeAsync(60_000);
     expect(FakeWebSocket.instances).toHaveLength(1);
+  });
+
+  it("passes handshake headers to the constructor on every attempt, and none when unset", async () => {
+    const { engine } = makeEngine({ headers: { "X-WS-Key": "ws-key" } });
+    const connectPromise = engine.connect();
+    await vi.advanceTimersByTimeAsync(0);
+    expect(latest().options).toEqual({ headers: { "X-WS-Key": "ws-key" } });
+    latest().triggerOpen();
+    await connectPromise;
+
+    latest().triggerAbnormalClose();
+    await vi.advanceTimersByTimeAsync(1_000);
+    expect(FakeWebSocket.instances).toHaveLength(2);
+    expect(latest().options).toEqual({ headers: { "X-WS-Key": "ws-key" } });
+
+    FakeWebSocket.reset();
+    const plain = makeEngine();
+    void plain.engine.connect();
+    await vi.advanceTimersByTimeAsync(0);
+    expect(latest().options).toBeUndefined();
+  });
+
+  it("resolveWebSocketImpl uses the ws package, not a global WebSocket, when headers are needed", async () => {
+    const wsModule = await import("ws");
+    const Ctor = await resolveWebSocketImpl(undefined, { needsHeaders: true });
+    expect(Ctor).toBe(wsModule.default);
   });
 });

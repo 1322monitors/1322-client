@@ -17,6 +17,18 @@ export interface WebSocketLike {
 
 export type WebSocketCtor = new (url: string) => WebSocketLike;
 
+/**
+ * Second constructor argument, passed only when a source authenticates its
+ * WebSocket with a header instead of a query parameter (TikTok:
+ * `X-WS-Key`). The `ws` package accepts it as `new WebSocket(url, { headers })`.
+ * Browser WebSockets cannot send custom headers.
+ */
+export interface WebSocketConnectOptions {
+  headers?: Record<string, string>;
+}
+
+type HeaderCapableWebSocketCtor = new (url: string, options?: WebSocketConnectOptions) => WebSocketLike;
+
 let cachedWsModuleCtor: WebSocketCtor | undefined;
 
 /**
@@ -26,12 +38,19 @@ let cachedWsModuleCtor: WebSocketCtor | undefined;
  * runtimes that don't have a global WebSocket (Node 18/20 without the
  * experimental flag). The dynamic import means bundlers targeting the
  * browser never need to resolve the `ws` package at all.
+ *
+ * With `needsHeaders`, the global is skipped and the `ws` package is used:
+ * a header-authenticated stream (TikTok) needs a WebSocket that can send
+ * request headers.
  */
-export async function resolveWebSocketImpl(explicit?: WebSocketCtor): Promise<WebSocketCtor> {
+export async function resolveWebSocketImpl(
+  explicit?: WebSocketCtor,
+  opts: { needsHeaders?: boolean } = {}
+): Promise<WebSocketCtor> {
   if (explicit) return explicit;
 
   const globalCtor = (globalThis as { WebSocket?: unknown }).WebSocket;
-  if (typeof globalCtor === "function") {
+  if (!opts.needsHeaders && typeof globalCtor === "function") {
     return globalCtor as unknown as WebSocketCtor;
   }
 
@@ -45,6 +64,12 @@ export async function resolveWebSocketImpl(explicit?: WebSocketCtor): Promise<We
 export interface WsEngineOptions {
   /** Produces the URL to connect (or reconnect) to. Called before every attempt. */
   resolveUrl: () => Promise<string> | string;
+  /**
+   * Request headers for the WebSocket handshake. Set only by sources that
+   * authenticate the stream with a header (TikTok); when present, the `ws`
+   * package is used unless `WebSocketImpl` is injected.
+   */
+  headers?: Record<string, string>;
   WebSocketImpl?: WebSocketCtor;
   reconnect?: Partial<ReconnectOptions>;
   onOpen?: () => void;
@@ -128,7 +153,7 @@ export class WsConnectionEngine {
 
     let Ctor: WebSocketCtor;
     try {
-      Ctor = await resolveWebSocketImpl(this.opts.WebSocketImpl);
+      Ctor = await resolveWebSocketImpl(this.opts.WebSocketImpl, { needsHeaders: this.opts.headers !== undefined });
     } catch (err) {
       const error = err instanceof Error ? err : new Error(String(err));
       this.opts.onError?.(error);
@@ -142,7 +167,9 @@ export class WsConnectionEngine {
 
     if (this.closedByUser) return;
 
-    const socket = new Ctor(url);
+    const socket = this.opts.headers
+      ? new (Ctor as unknown as HeaderCapableWebSocketCtor)(url, { headers: this.opts.headers })
+      : new Ctor(url);
     this.socket = socket;
 
     socket.onopen = () => {

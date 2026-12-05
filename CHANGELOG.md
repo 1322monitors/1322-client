@@ -2,6 +2,39 @@
 
 All notable changes to `1322-client` are listed here.
 
+## 0.2.0 - unreleased
+
+The client now covers all eight 1322 sources.
+
+- **TikTok** (`platform: "tiktok"`). Events `upload`, `repost`,
+  `liveStarted`, `liveEnded` and `mediaReady`, typed from the documented
+  `1322.tiktok.event.v1` and `1322.tiktok.media.v1` frames. The stream path
+  is read from `GET /v1/ws/status` when `wsPath` is omitted. The separate
+  WebSocket key (`wsKey`, required) is sent as the `X-WS-Key` header; the
+  client refuses a `wsKey` equal to `apiKey`. REST: `track()`, `untrack()`
+  (username, `sec_uid` or `track_id`), `list()`, `dashboard()`, `status()`,
+  `limits()`, `wsStatus()` and `health()`. Types under `TikTokTypes`.
+- **FOMO** (`platform: "fomo"`). Events `liveModeActivated`, `thesis`,
+  `trade`, `tokenVerified`, `newAccount`, `multiUser`, `listing`,
+  `milestone` and `profileUpdate`, each the whole `{ v, t, op, id, ts, d }`
+  envelope. `ws_url` and `ws_key` are read from `GET /v1/dashboard` when
+  `wsUrl` is omitted, and a text `PONG` is ignored. REST: `trackUser()`,
+  `untrackUser()`, `trackCoin()`, `untrackCoin()`, `setFeeds()`,
+  `setFilters()`, `list()` (`GET /v1/tracked`), `dashboard()` and
+  `wsStatus()`. Types under `FomoTypes`.
+- **WebSocket engine.** It can send handshake headers. When it does, it
+  opens the socket with the `ws` package instead of a global `WebSocket`,
+  because a global `WebSocket` cannot send request headers. Nothing changes
+  for the six existing sources.
+- **REST helper.** `HttpClient.put()`.
+- **README.** It covers all eight sources, with TikTok and FOMO examples.
+  It says which plans include WebSocket delivery (X, Instagram, FOMO) and
+  which need the paid add-on (Truth Social, YouTube, TikTok, Binance
+  Square, News), with a link to https://1322.io/pricing. News delivery is
+  described as sub-second from the moment the article is publicly
+  available; an outlet's own publish time can be earlier than that moment,
+  so 1322 clocks News from public availability.
+
 ## 0.1.2 - 2026-11-22
 
 No API changes.

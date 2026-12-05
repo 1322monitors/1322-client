@@ -2,13 +2,13 @@
 
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue?style=flat-square)](LICENSE) [![Built for 1322.io](https://img.shields.io/badge/built%20for-1322.io-3b82f6?style=flat-square)](https://1322.io/docs)
 
-TypeScript/JavaScript client for 1322's real-time feeds for X (Twitter), Truth Social, Instagram, YouTube, Binance Square and News: six of 1322's eight sources. It gives every source the same `createClient()` / `connect()` / `on()` / `track()` shape, with typed events, automatic reconnect and the tracked-list REST calls. Install it from npm with `npm install 1322-client` (Node 18+, ESM and CommonJS). Maintained by 1322 Monitors.
+TypeScript/JavaScript client for the real-time feeds of 1322 Monitors ([1322.io](https://1322.io)), covering all eight sources: X (Twitter), Truth Social, Instagram, YouTube, TikTok, Binance Square, News and FOMO. It gives every source the same `createClient()` / `connect()` / `on()` shape, with typed events, automatic reconnect and the tracked-list REST calls. Install it from npm with `npm install 1322-client` (Node 18+, ESM and CommonJS). Maintained by 1322 Monitors.
 
-Each source has its own WebSocket feed and key, managed in one dashboard. A client you create here talks to one source with that source's key; create one client per source you use.
+Each source has its own WebSocket feed and key, managed in one dashboard. A client you create here talks to one source with that source's key; create one client per source you use. TikTok and FOMO are in version 0.2.0 and later.
 
-TikTok and FOMO are not in this client yet; see [1322.io/docs/tiktok](https://1322.io/docs/tiktok) and [1322.io/docs/fomo](https://1322.io/docs/fomo).
+The client streams over each source's WebSocket, so your plan needs WebSocket delivery on every source you connect. It is included in X, Instagram and FOMO plans. On Truth Social it is a paid add-on (+$150/month), and on YouTube, TikTok, Binance Square and News a paid add-on (+$100/month); a Pack includes it on every source. See [1322.io/pricing](https://1322.io/pricing).
 
-Standard X delivery runs 150-250ms from publication on X, measured daily; selected X Ultimate accounts average ~100ms, measured. Truth Social's regular lanes run 150-250ms, and its @realDonaldTrump and @WhiteHouse priority lanes ~50ms average from the moment a post goes public. Instagram runs at a ~350ms median from the moment a post goes public on Instagram; YouTube uploads and Shorts and Binance Square posts arrive sub-second from the moment they go public, and News articles sub-second from the moment the outlet publishes them. Plans from $79/month (FOMO Lite); X from $250/month for 100 accounts. A one-day evaluation is available on request, reviewed by the team, no card.
+Standard X delivery runs 150-250ms from publication on X, measured daily; selected X Ultimate accounts average ~100ms, measured. Truth Social's regular lanes run 150-250ms, and its @realDonaldTrump and @WhiteHouse priority lanes ~50ms average from the moment a post goes public. Instagram runs at a ~350ms median from the moment a post goes public on Instagram. YouTube uploads and Shorts, Binance Square posts, and TikTok uploads, reposts and go-lives arrive sub-second from the moment they go public or live; a TikTok live end follows once it is confirmed. FOMO events arrive within seconds. News delivery is sub-second from the moment the article is publicly available; an outlet's own publish time can be earlier than that moment, so 1322 clocks News from public availability. Plans from $79/month (FOMO Lite); X from $250/month for 100 accounts. A one-day evaluation is available on request, reviewed by the team, no card.
 
 Full endpoint and payload reference: **[1322.io/docs](https://1322.io/docs)**.
 
@@ -49,7 +49,7 @@ client.on("tweet", (tweet) => {
 await client.connect();
 ```
 
-`platform` selects which of the six clients you get back, and TypeScript
+`platform` selects which of the eight clients you get back, and TypeScript
 narrows the config fields, event names, and payload types to match --
 `client.on("tweet", ...)` only exists (and is only typed as a merged X tweet)
 when `platform: "x"`.
@@ -70,13 +70,15 @@ because each source has its own documented API.
 | YouTube | `"youtube"` | `upload`, `upgrade`, `deletion` | Not wrapped yet -- see [YouTube](#youtube) | [1322.io/docs/youtube](https://1322.io/docs/youtube) |
 | Binance Square | `"binance"` | `post`, `pinUpdate` | Yes (`POST /v1/track`, `POST /v1/untrack`; `list()` reads `GET /v1/dashboard`) | [1322.io/docs/binance](https://1322.io/docs/binance) |
 | News | `"news"` | `article` | Yes, as subscribe/unsubscribe to named feeds (`POST /v1/subscribe`, `POST /v1/unsubscribe`; `list()` reads `GET /v1/dashboard`) | [1322.io/docs/news](https://1322.io/docs/news) |
-| TikTok | -- | Not in this client yet | -- | [1322.io/docs/tiktok](https://1322.io/docs/tiktok) |
-| FOMO | -- | Not in this client yet | -- | [1322.io/docs/fomo](https://1322.io/docs/fomo) |
+| TikTok | `"tiktok"` | `upload`, `repost`, `liveStarted`, `liveEnded`, `mediaReady` | Yes (`POST /v1/track`, `POST /v1/untrack`, `GET /v1/list`) | [1322.io/docs/tiktok](https://1322.io/docs/tiktok) |
+| FOMO | `"fomo"` | `liveModeActivated`, `thesis`, `trade`, `tokenVerified`, `newAccount`, `multiUser`, `listing`, `milestone`, `profileUpdate` | Users and coins: `trackUser()` / `untrackUser()`, `trackCoin()` / `untrackCoin()` (`POST` / `DELETE /v1/users` and `/v1/coins`); `list()` reads `GET /v1/tracked` | [1322.io/docs/fomo](https://1322.io/docs/fomo) |
 
 Extra REST helpers: X has `keys()`, `getTweet(id, { full, expanded })`,
 `resolveUsername()` and `health()`; Truth Social has `health()`, `status()`
 and `limits()`; Instagram has `health()` and `limits()`; Binance Square and
-News have `dashboard()`.
+News have `dashboard()`; TikTok has `dashboard()`, `status()`, `limits()`,
+`wsStatus()` and `health()`; FOMO has `dashboard()`, `setFeeds()`,
+`setFilters()` and `wsStatus()`.
 
 ## Examples
 
@@ -265,6 +267,70 @@ manage channels in the dashboard.
 `upload` (subtype `video` or `short`) is the primary event. `upgrade` is
 conditional and most videos never produce one; match it to an upload by
 `upgrade.video_id`. `deletion` is an independent, later event.
+
+### TikTok
+
+```ts
+import { createClient } from "1322-client";
+
+const client = createClient({
+  platform: "tiktok",
+  apiKey: "YOUR_API_KEY_HERE", // REST only
+  wsKey: "YOUR_WS_KEY_HERE", // the separate WebSocket key, sent as the X-WS-Key header
+});
+
+client.on("upload", (e) => console.log(`${e.object?.kind} @${e.account.username}: ${e.object?.url}`));
+client.on("repost", (e) => console.log(`repost @${e.account.username} of @${e.object?.original_author?.username}`));
+client.on("liveStarted", (e) => console.log(`LIVE @${e.account.username}, room ${e.object?.room_id}`));
+client.on("liveEnded", (e) => console.log(`LIVE ended @${e.account.username}, room ${e.object?.room_id}`));
+client.on("mediaReady", (e) => console.log(`file for ${e.event_id}: ${e.object.media_url}`));
+
+await client.connect(); // reads your /ws/<32 hex> path from GET /v1/ws/status if wsPath is omitted
+await client.track("examplecreator"); // or { sec_uid: "..." }
+```
+
+The TikTok stream needs the TikTok WebSocket add-on (+$100/month on a
+TikTok plan, included in a Pack; see [pricing](https://1322.io/pricing)).
+The REST calls work without it.
+
+TikTok uses two separate keys: the API key for REST and a WebSocket key for
+the stream, both on the API access page in your dashboard. The client sends
+the WebSocket key as the `X-WS-Key` header (there is no query-string key), so
+on Node it opens the stream with the `ws` package; it does not run in a
+browser. Sending the API key on the stream returns 401.
+
+Uploads, reposts and go-lives arrive sub-second from the moment they go
+public or live. A live end follows once it is confirmed and carries the same
+`object.room_id` as its start, so you can close the alert you opened.
+`mediaReady` repeats the `event_id` of an upload you already have: attach its
+signed `object.media_url` to that upload instead of posting again. Dedupe on
+`event_id`; `verified` is present only when a creator is verified.
+
+### FOMO
+
+```ts
+import { createClient } from "1322-client";
+
+// One key for REST and the WebSocket.
+const client = createClient({ platform: "fomo", apiKey: "YOUR_API_KEY_HERE" });
+
+client.on("thesis", (e) => console.log(`[${e.d.author?.username}] ${e.d.coin?.symbol}: ${e.d.thesis?.text}`));
+client.on("trade", (e) => console.log(`[${e.d.user?.username}] ${e.d.side} ${e.d.coin?.symbol} $${e.d.trade?.usdAmount}`));
+client.on("tokenVerified", (e) => console.log(`verified: ${e.d.coin?.symbol}`));
+
+await client.connect(); // ws_url and ws_key read from GET /v1/dashboard if wsUrl is omitted
+await client.trackUser("exampletrader");
+await client.trackCoin("solana:Exmp1eCoinMint4Fake9aBcDeFgHjKmNpQrStUvWxYz");
+await client.setFilters({ min_trade_usd: 500, trade_sides: ["buy"] });
+```
+
+Every FOMO event is an envelope `{ v, t, op, id, ts, d }`; the client emits
+it whole under the event named for its `op`. Dedupe on `id`. Times are Unix
+milliseconds and money is a decimal string. One plan limit N covers N users
+and N coins; global feeds (`setFeeds(["joins", "verified_all", ...])`) do
+not use a slot. WebSocket delivery is included in every FOMO plan. FOMO
+events arrive within seconds. FOMO is an independent
+social trading app; 1322 is not affiliated with or endorsed by FOMO.
 
 ## Reconnect behavior
 

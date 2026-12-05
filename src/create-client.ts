@@ -5,6 +5,8 @@ import { InstagramClient, type InstagramClientConfig } from "./platforms/instagr
 import { NewsClient, type NewsClientConfig } from "./platforms/news/client.js";
 import { BinanceClient, type BinanceClientConfig } from "./platforms/binance/client.js";
 import { YouTubeClient, type YouTubeClientConfig } from "./platforms/youtube/client.js";
+import { TikTokClient, type TikTokClientConfig } from "./platforms/tiktok/client.js";
+import { FomoClient, type FomoClientConfig } from "./platforms/fomo/client.js";
 
 export type AnyClientConfig =
   | XClientConfig
@@ -12,9 +14,19 @@ export type AnyClientConfig =
   | InstagramClientConfig
   | NewsClientConfig
   | BinanceClientConfig
-  | YouTubeClientConfig;
+  | YouTubeClientConfig
+  | TikTokClientConfig
+  | FomoClientConfig;
 
-export type AnyClient = XClient | TruthClient | InstagramClient | NewsClient | BinanceClient | YouTubeClient;
+export type AnyClient =
+  | XClient
+  | TruthClient
+  | InstagramClient
+  | NewsClient
+  | BinanceClient
+  | YouTubeClient
+  | TikTokClient
+  | FomoClient;
 
 /**
  * Creates a 1322 client for the given platform. The returned client's
@@ -34,6 +46,8 @@ export function createClient(config: InstagramClientConfig): InstagramClient;
 export function createClient(config: NewsClientConfig): NewsClient;
 export function createClient(config: BinanceClientConfig): BinanceClient;
 export function createClient(config: YouTubeClientConfig): YouTubeClient;
+export function createClient(config: TikTokClientConfig): TikTokClient;
+export function createClient(config: FomoClientConfig): FomoClient;
 export function createClient(config: AnyClientConfig): AnyClient {
   switch (config.platform) {
     case "x":
@@ -48,10 +62,14 @@ export function createClient(config: AnyClientConfig): AnyClient {
       return new BinanceClient(config);
     case "youtube":
       return new YouTubeClient(config);
+    case "tiktok":
+      return new TikTokClient(config);
+    case "fomo":
+      return new FomoClient(config);
     default: {
       const unknownPlatform = (config as { platform?: unknown }).platform;
       throw new ConfigError(
-        `Unknown platform "${String(unknownPlatform)}". Expected one of: x, truth, instagram, youtube, binance, news.`
+        `Unknown platform "${String(unknownPlatform)}". Expected one of: x, truth, instagram, youtube, tiktok, binance, news, fomo.`
       );
     }
   }

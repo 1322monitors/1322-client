@@ -70,6 +70,17 @@ describe("HttpClient", () => {
     expect(calls[0]!.method).toBe("DELETE");
   });
 
+  it("uses PUT with a JSON body for client.put()", async () => {
+    const { fetchImpl, calls } = makeFakeFetch({ status: 200, body: { feeds: [] } });
+    const client = new HttpClient("https://api.example.test", { fetchImpl });
+
+    await client.put("/v1/feeds", { feeds: ["listings"] });
+
+    expect(calls[0]!.method).toBe("PUT");
+    expect(calls[0]!.headers["Content-Type"]).toBe("application/json");
+    expect(JSON.parse(calls[0]!.body!)).toEqual({ feeds: ["listings"] });
+  });
+
   it("throws ApiError with status/url/body on a non-2xx response", async () => {
     const { fetchImpl } = makeFakeFetch({ status: 429, body: { error: "rate limited" } });
     const client = new HttpClient("https://api.example.test", { fetchImpl });

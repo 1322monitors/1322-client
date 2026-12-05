@@ -48,6 +48,22 @@ describe("config validation", () => {
     expect(() => createClient({ platform: "youtube" })).toThrow(/wsUrl/);
   });
 
+  it("tiktok: requires apiKey and the separate wsKey", () => {
+    // @ts-expect-error -- intentionally omitting a required field to test the runtime guard
+    expect(() => createClient({ platform: "tiktok", wsKey: "w" })).toThrow(ConfigError);
+    // @ts-expect-error -- intentionally omitting a required field to test the runtime guard
+    expect(() => createClient({ platform: "tiktok", apiKey: "k" })).toThrow(/wsKey/);
+  });
+
+  it("tiktok: rejects the API key passed as the WebSocket key", () => {
+    expect(() => createClient({ platform: "tiktok", apiKey: "same", wsKey: "same" })).toThrow(/two separate keys/);
+  });
+
+  it("fomo: requires apiKey", () => {
+    // @ts-expect-error -- intentionally omitting a required field to test the runtime guard
+    expect(() => createClient({ platform: "fomo" })).toThrow(ConfigError);
+  });
+
   it("rejects an unknown platform at runtime", () => {
     // @ts-expect-error -- intentionally passing an invalid platform to test the runtime guard
     expect(() => createClient({ platform: "mastodon", apiKey: "k" })).toThrow(/Unknown platform/);

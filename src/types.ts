@@ -4,7 +4,7 @@ import type { FetchLike } from "./http.js";
 import type { EventMap } from "./emitter.js";
 import { TypedEmitter } from "./emitter.js";
 
-export type PlatformId = "x" | "truth" | "instagram" | "youtube" | "binance" | "news";
+export type PlatformId = "x" | "truth" | "instagram" | "youtube" | "tiktok" | "binance" | "news" | "fomo";
 
 /** Options shared by every platform's client config. */
 export interface CommonClientOptions {

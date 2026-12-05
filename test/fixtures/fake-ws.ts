@@ -14,9 +14,12 @@ export class FakeWebSocket implements WebSocketLike {
   onerror: ((event: unknown) => void) | null = null;
   readyState = 0;
   readonly url: string;
+  /** Second constructor argument; set only for header-authenticated streams (TikTok). */
+  readonly options: { headers?: Record<string, string> } | undefined;
 
-  constructor(url: string) {
+  constructor(url: string, options?: { headers?: Record<string, string> }) {
     this.url = url;
+    this.options = options;
     FakeWebSocket.instances.push(this);
   }
 
