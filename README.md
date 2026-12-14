@@ -415,6 +415,9 @@ API, so live-network behavior isn't covered by this suite.
 - [truthsocial-stream](https://github.com/1322monitors/truthsocial-stream) -- Truth Social example
 - [instagram-realtime](https://github.com/1322monitors/instagram-realtime) -- Instagram example
 - [binance-square-realtime](https://github.com/1322monitors/binance-square-realtime) -- Binance Square example
+- [1322-signal-observatory](https://github.com/1322monitors/1322-signal-observatory) -- zero-dependency Node and Python Twitter Snowflake latency verifiers
+- [1322 Public Sandbox](https://1322.io/sandbox) -- keyless 60s-delayed SSE and JSON stream across all 8 sources (`curl -N "https://1322.io/api/v1/sandbox/stream"`)
+- [1322 Coding Agent Setup & MCP](https://1322.io/agents) -- public read-only MCP server (`https://1322.io/mcp`, `io.1322/docs`)
 
 ## License
 
