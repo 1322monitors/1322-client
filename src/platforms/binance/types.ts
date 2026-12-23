@@ -87,13 +87,36 @@ export interface WsEnvelope {
 
 // ---- Management API (REST) ----
 
+export interface BinanceDashboardTracked {
+  username: string;
+  square_uid: string;
+  display_name?: string;
+  added_at: string;
+}
+
+/** `GET /v1/dashboard`. The WebSocket path and WS key are in `BinanceWsStatusResponse`. */
 export interface BinanceDashboardResponse {
-  status: string;
-  tracked: string[];
-  current: number;
+  tenant_id: string;
+  name: string;
   max_tracked: number;
-  ws_path: string;
+  tracked_count: number;
+  expires_at: string | null;
+  ws_enabled: boolean;
+  discord_enabled: boolean;
+  default_channel: string;
+  tracked: BinanceDashboardTracked[];
+}
+
+/** `GET /v1/ws/status`. */
+export interface BinanceWsStatusResponse {
+  tenant_id: string;
+  ws_enabled: boolean;
+  /** The WebSocket key ("ws_..."). It is not the API key. */
   ws_key: string;
+  /** e.g. "/ws/<id>" */
+  ws_path: string;
+  /** The complete URL, with `?key=<ws_key>` already in it. */
+  ws_url: string;
 }
 
 export interface BinanceTrackedInfo {
@@ -111,8 +134,5 @@ export interface BinanceTrackResponse {
 
 export interface BinanceUntrackResponse {
   status: string;
-  account: string;
-  tracked: string[];
-  current: number;
-  max_tracked: number;
+  removed: boolean;
 }

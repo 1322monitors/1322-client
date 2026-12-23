@@ -86,6 +86,7 @@ describe("per-platform event parsing/typing", () => {
       platform: "truth",
       apiKey: "test-key",
       wsPath: "/truth_abc123",
+      wsKey: "truth-ws-key",
       WebSocketImpl: WS,
       reconnect: { enabled: false },
     });
@@ -113,7 +114,14 @@ describe("per-platform event parsing/typing", () => {
   });
 
   it("instagram: dispatches raw InstagramPost payloads to the `post` event", async () => {
-    const client = createClient({ platform: "instagram", apiKey: "test-key", WebSocketImpl: WS, reconnect: { enabled: false } });
+    const client = createClient({
+      platform: "instagram",
+      apiKey: "test-key",
+      wsUrl: "wss://1322.io/ig_abc123",
+      wsKey: "ig-ws-key",
+      WebSocketImpl: WS,
+      reconnect: { enabled: false },
+    });
     const socket = await connectWithFakeSocket(client);
 
     const posts: unknown[] = [];
@@ -178,13 +186,13 @@ describe("per-platform event parsing/typing", () => {
     const client = createClient({
       platform: "binance",
       apiKey: "test-key",
-      wsPath: "/v1/ws",
+      wsPath: "/ws/0a1b2c3d",
       wsKey: "binance-ws-key",
       WebSocketImpl: WS,
       reconnect: { enabled: false },
     });
     const socket = await connectWithFakeSocket(client);
-    expect(socket.url).toBe("wss://binance.1322.io/v1/ws?key=binance-ws-key");
+    expect(socket.url).toBe("wss://binance.1322.io/ws/0a1b2c3d?key=binance-ws-key");
 
     const posts: unknown[] = [];
     const pinUpdates: unknown[] = [];

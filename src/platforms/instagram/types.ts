@@ -66,6 +66,33 @@ export interface InstagramPost {
 
 // ---- Management API (REST) ----
 
+export interface InstagramDashboardTracked {
+  handle: string;
+  display_name: string;
+  added_at: string | null;
+}
+
+/** `GET /v1/dashboard`: the whole subscription in one flat call. */
+export interface InstagramDashboardResponse {
+  server_id: string;
+  status: string;
+  is_lifetime: boolean;
+  /** Unix seconds. */
+  expires_at: number | null;
+  days_remaining: number | null;
+  max_tracked: number;
+  current_tracked: number;
+  remaining_slots: number;
+  rpm: number;
+  ws_enabled: boolean;
+  /** Your own stream URL, without the key. Connect to `<ws_url>?key=<ws_key>`. */
+  ws_url: string;
+  /** The WebSocket key. It is not the API key. */
+  ws_key: string;
+  discord_enabled: boolean;
+  tracked: InstagramDashboardTracked[];
+}
+
 export interface InstagramHealthResponse {
   ok: boolean;
 }

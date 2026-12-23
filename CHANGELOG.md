@@ -2,6 +2,31 @@
 
 All notable changes to `1322-client` are listed here.
 
+## 0.2.1 - 2026-12-23
+
+Fixes the WebSocket URL and key of four sources. Please update if you stream
+Instagram, Binance Square, News or Truth Social with this package.
+
+- **Instagram.** The client connected to a shared path with the API key,
+  which the stream refuses. It now reads your own `ws_url` and `ws_key` from
+  `GET /v1/dashboard`. `wsUrl` still overrides it, and `wsKey` is new.
+- **Binance Square.** The WebSocket path and key are now read from
+  `GET /v1/ws/status` (new `wsStatus()`), not from `GET /v1/dashboard`, which
+  does not return them.
+- **News.** The stream URL is now built from `ws_url` and `ws_key` of
+  `GET /v1/dashboard`; the `ws_path` field used before does not exist.
+- **Truth Social.** The client no longer falls back to the API key, which the
+  stream refuses. A missing `wsPath` or `wsKey` is read from
+  `GET /v1/dashboard`, so `apiKey` alone is enough.
+- **New `dashboard()`** on the Instagram and Truth Social clients.
+- **Types.** `BinanceDashboardResponse`, `BinanceUntrackResponse` and
+  `NewsDashboardResponse` now match the real responses. `list()` on Binance
+  Square and News returns names, as its `string[]` type always said.
+- **Clear error.** When an account has no WebSocket URL or key, `connect()`
+  says so instead of opening a wrong URL.
+- **README.** One table with the WebSocket URL and key of every source. Copy
+  URL is on the Workspace page of the dashboard.
+
 ## 0.2.0 - 2026-12-05
 
 The client now covers all eight 1322 sources.

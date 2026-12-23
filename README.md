@@ -68,17 +68,41 @@ because each source has its own documented API.
 | Truth Social | `"truth"` | `post` | Yes (`POST /v1/track`, `POST /v1/untrack`, `GET /v1/list`) | [1322.io/docs/truth](https://1322.io/docs/truth) |
 | Instagram | `"instagram"` | `post` | Yes (`POST /v1/track`, `POST /v1/untrack`, `GET /v1/list`) | [1322.io/docs/instagram](https://1322.io/docs/instagram) |
 | YouTube | `"youtube"` | `upload`, `upgrade`, `deletion` | Not wrapped yet -- see [YouTube](#youtube) | [1322.io/docs/youtube](https://1322.io/docs/youtube) |
-| Binance Square | `"binance"` | `post`, `pinUpdate` | Yes (`POST /v1/track`, `POST /v1/untrack`; `list()` reads `GET /v1/dashboard`) | [1322.io/docs/binance](https://1322.io/docs/binance) |
-| News | `"news"` | `article` | Yes, as subscribe/unsubscribe to named feeds (`POST /v1/subscribe`, `POST /v1/unsubscribe`; `list()` reads `GET /v1/dashboard`) | [1322.io/docs/news](https://1322.io/docs/news) |
+| Binance Square | `"binance"` | `post`, `pinUpdate` | Yes (`POST /v1/track`, `POST /v1/untrack`; `list()` returns the usernames from `GET /v1/dashboard`) | [1322.io/docs/binance](https://1322.io/docs/binance) |
+| News | `"news"` | `article` | Yes, as subscribe/unsubscribe to named feeds (`POST /v1/subscribe`, `POST /v1/unsubscribe`; `list()` returns the feed names from `GET /v1/dashboard`) | [1322.io/docs/news](https://1322.io/docs/news) |
 | TikTok | `"tiktok"` | `upload`, `repost`, `liveStarted`, `liveEnded`, `mediaReady` | Yes (`POST /v1/track`, `POST /v1/untrack`, `GET /v1/list`) | [1322.io/docs/tiktok](https://1322.io/docs/tiktok) |
 | FOMO | `"fomo"` | `liveModeActivated`, `thesis`, `trade`, `tokenVerified`, `newAccount`, `multiUser`, `listing`, `milestone`, `profileUpdate` | Users and coins: `trackUser()` / `untrackUser()`, `trackCoin()` / `untrackCoin()` (`POST` / `DELETE /v1/users` and `/v1/coins`); `list()` reads `GET /v1/tracked` | [1322.io/docs/fomo](https://1322.io/docs/fomo) |
 
 Extra REST helpers: X has `keys()`, `getTweet(id, { full, expanded })`,
-`resolveUsername()` and `health()`; Truth Social has `health()`, `status()`
-and `limits()`; Instagram has `health()` and `limits()`; Binance Square and
-News have `dashboard()`; TikTok has `dashboard()`, `status()`, `limits()`,
+`resolveUsername()` and `health()`; Truth Social has `dashboard()`,
+`health()`, `status()` and `limits()`; Instagram has `dashboard()`,
+`health()` and `limits()`; Binance Square has `dashboard()` and `wsStatus()`;
+News has `dashboard()`; TikTok has `dashboard()`, `status()`, `limits()`,
 `wsStatus()` and `health()`; FOMO has `dashboard()`, `setFeeds()`,
 `setFilters()` and `wsStatus()`.
+
+### WebSocket URLs and keys
+
+Most sources give the WebSocket its own key, separate from the API key. The
+client reads both the URL and the WS key for you where it can:
+
+| Source | Final URL | WebSocket key | Where the client gets it |
+| --- | --- | --- | --- |
+| X | `wss://ws.normal.1322.io/ws/normal`, `wss://ws.ultimate.1322.io/ws/ultimate` | the API key of that stream | `apiKey` / `ultimateApiKey` |
+| Truth Social | `wss://truth.1322.io/{ws_path}?key={ws_key}` | separate WS key | `GET /v1/dashboard` |
+| Instagram | `wss://1322.io/{your path}?key={ws_key}` | separate WS key | `GET /v1/dashboard` |
+| YouTube | `wss://youtube.1322.io/{ws_path}?key={ws_key}` | separate WS key | you pass `wsUrl` |
+| Binance Square | `wss://binance.1322.io/{ws_path}?key={ws_key}` | separate WS key | `GET /v1/ws/status` |
+| News | `wss://newsfeed.1322.io/{your path}?key={ws_key}` | separate WS key | `GET /v1/dashboard` |
+| TikTok | `wss://tiktok.1322.io/ws/{id}`, key in the `X-WS-Key` header | separate WS key | you pass `wsKey`; path from `GET /v1/ws/status` |
+| FOMO | `wss://fomo.1322.io/{your path}?key={key}` | the API key | `GET /v1/dashboard` |
+
+On Truth Social, Instagram, Binance Square, News and FOMO you can skip the
+REST call by passing `wsUrl`: Copy URL on the Workspace page of your
+[dashboard](https://1322.io/dashboard) gives the complete URL with the key in
+it. On the first four, a `wsUrl` that has no `key` parameter gets `wsKey`
+added when you set it; without `wsKey` the URL is used exactly as you wrote
+it.
 
 ## Examples
 
@@ -137,11 +161,9 @@ import { createClient } from "1322-client";
 const client = createClient({
   platform: "truth",
   apiKey: "YOUR_API_KEY_HERE", // REST calls
-  // The WebSocket path and WS key are on the API access page in your
-  // dashboard. Its Copy URL button gives the complete WebSocket URL, which
-  // you can pass as `wsUrl` instead.
-  wsPath: "YOUR_WS_PATH_HERE",
-  wsKey: "YOUR_WS_KEY_HERE",
+  // Optional: `wsUrl`, the complete WebSocket URL from Copy URL on the
+  // Workspace page of your dashboard, or `wsPath` and `wsKey`. If omitted,
+  // connect() reads ws_url and ws_key from GET /v1/dashboard.
 });
 
 client.on("post", (post) => {
@@ -155,8 +177,8 @@ await client.track("examplecampaign");
 
 Every Truth Social frame is a post object; dedupe on `post.key`. On a
 retruth or quote, `username` is the outer account, `retruth_of` holds the
-original author and `quoted` holds the quoted post. If you omit `wsKey`, the
-client falls back to `apiKey`.
+original author and `quoted` holds the quoted post. The WebSocket uses its own
+key, `ws_key`; the API key is refused there.
 
 No Truth API contract is needed: Trump Media's interim CEO said Truth API
 contracts generally run $60,000-$100,000 a month (CBS News), while 1322 tracks
@@ -172,7 +194,8 @@ tracked list.
 ```ts
 import { createClient } from "1322-client";
 
-// One API key covers REST and the WebSocket.
+// connect() reads your own ws_url and ws_key from GET /v1/dashboard. To skip
+// that call, pass wsUrl and wsKey yourself.
 const client = createClient({ platform: "instagram", apiKey: "YOUR_API_KEY_HERE" });
 
 client.on("post", (post) => {
@@ -183,6 +206,7 @@ await client.connect();
 await client.track("examplebrand");
 ```
 
+The WebSocket uses its own key, `ws_key`; the API key is refused there.
 `post_type` is `post`, `reel`, `story` or `carousel`; dedupe on `post.key`.
 Fields such as `is_collab`, `collab_with`, `is_pinned`,
 `is_paid_partnership` and `location` appear only when the post has that
@@ -205,8 +229,8 @@ client.on("article", (article) => {
   console.log(`[${article.feed}] ${article.title} ${article.url}`);
 });
 
-// wsPath/wsKey are optional -- if omitted, connect() reads ws_path and ws_key
-// from GET /v1/dashboard before opening the socket.
+// connect() reads ws_url and ws_key from GET /v1/dashboard before opening the
+// socket. Pass wsUrl, or wsPath and wsKey, to skip that call.
 await client.connect();
 await client.track("BBC News"); // subscribes to the named feed
 ```
@@ -230,7 +254,7 @@ client.on("pinUpdate", (update) => {
   console.log(`pin change for @${update.username}`);
 });
 
-await client.connect(); // ws_path/ws_key read from GET /v1/dashboard if omitted
+await client.connect(); // ws_path and ws_key are read from GET /v1/ws/status if omitted
 await client.track("examplecrypto");
 ```
 
@@ -246,7 +270,8 @@ import { createClient } from "1322-client";
 const client = createClient({
   platform: "youtube",
   // ws_url + "?key=" + ws_key, both from GET /v1/dashboard on
-  // https://youtube.1322.io or the API access page in your dashboard.
+  // https://youtube.1322.io. Copy URL on the Workspace page of your
+  // dashboard gives the same complete URL.
   wsUrl: "YOUR_YOUTUBE_WS_URL_HERE",
 });
 
@@ -402,9 +427,9 @@ npm test            # vitest run
 
 Tests cover reconnect backoff math, the WebSocket reconnect engine (fake
 socket + fake timers, no network), the X additive-merge/dedup logic,
-per-source event parsing against doc-derived payload shapes, the REST
-helper, and config validation. They intentionally do not hit the live 1322
-API, so live-network behavior isn't covered by this suite.
+per-source event parsing against doc-derived payload shapes, the final
+WebSocket URL and headers of every source, the REST helper, and config
+validation. They intentionally do not hit the live 1322 API, so live-network behavior isn't covered by this suite.
 
 ## Related
 

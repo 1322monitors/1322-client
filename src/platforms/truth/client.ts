@@ -2,9 +2,11 @@ import { BaseClient, type CommonClientOptions, type PlatformId } from "../../typ
 import type { EventMap } from "../../emitter.js";
 import { HttpClient } from "../../http.js";
 import { WsConnectionEngine } from "../../ws-connection.js";
+import { resolveKeyedWsUrl } from "../../ws-url.js";
 import { ConfigError } from "../../errors.js";
 import type {
   TruthSocialPost,
+  TruthDashboardResponse,
   TruthHealthResponse,
   TruthStatusResponse,
   TruthListResponse,
@@ -18,17 +20,20 @@ const DEFAULT_WS_HOST = "wss://truth.1322.io";
 
 export interface TruthClientConfig extends CommonClientOptions {
   platform: "truth";
+  /** Your Truth Social API key, for REST only. The WebSocket takes the WS key and refuses the API key. */
   apiKey: string;
   /**
-   * The WebSocket path issued in your dashboard configuration (e.g.
-   * "/truth_abc123"). Required unless you pass `wsUrl` directly. Truth
-   * Social has no REST endpoint that returns this, unlike News/Binance --
-   * it's dashboard-issued, per https://1322.io/docs.
+   * WebSocket path (e.g. "/truth_abc123") and the separate WS key.
+   * Optional -- whatever is omitted is read from `GET /v1/dashboard`
+   * (`ws_url`, `ws_key`) before the socket opens.
    */
   wsPath?: string;
-  /** The WebSocket key from your dashboard configuration. Defaults to `apiKey` if omitted. */
   wsKey?: string;
-  /** Full WebSocket URL override; takes precedence over `wsPath`/`wsKey`. */
+  /**
+   * Full WebSocket URL; takes precedence over `wsPath`. Copy URL on the
+   * Workspace page of your dashboard gives it with the WS key in it. When
+   * the URL has no `key` parameter and `wsKey` is set, the key is added.
+   */
   wsUrl?: string;
   restBaseUrl?: string;
 }
@@ -66,16 +71,18 @@ export class TruthClient extends BaseClient<TruthClientEvents> {
     });
   }
 
-  private resolveWsUrl(): string {
-    if (this.config.wsUrl) return this.config.wsUrl;
-    if (!this.config.wsPath) {
-      throw new ConfigError(
-        'truth client: pass either `wsUrl` or `wsPath` (the WebSocket path from your 1322 dashboard configuration) before calling connect(). Truth Social has no REST endpoint that discovers this automatically.'
-      );
-    }
-    const path = this.config.wsPath.startsWith("/") ? this.config.wsPath : `/${this.config.wsPath}`;
-    const key = this.config.wsKey ?? this.config.apiKey;
-    return `${DEFAULT_WS_HOST}${path}?key=${encodeURIComponent(key)}`;
+  private resolveWsUrl(): Promise<string> {
+    return resolveKeyedWsUrl({
+      source: "Truth Social",
+      wsHost: DEFAULT_WS_HOST,
+      wsUrl: this.config.wsUrl,
+      wsPath: this.config.wsPath,
+      wsKey: this.config.wsKey,
+      fetchIssued: async () => {
+        const dashboard = await this.dashboard();
+        return { url: dashboard.ws_url, key: dashboard.ws_key };
+      },
+    });
   }
 
   private handleRawMessage(data: string): void {
@@ -103,6 +110,11 @@ export class TruthClient extends BaseClient<TruthClientEvents> {
   }
 
   // ---- Management API ----
+
+  /** Everything in one flat call, including `ws_url` (without the key) and `ws_key`. */
+  dashboard(): Promise<TruthDashboardResponse> {
+    return this.http.get<TruthDashboardResponse>("/v1/dashboard");
+  }
 
   health(): Promise<TruthHealthResponse> {
     return this.http.get<TruthHealthResponse>("/health");

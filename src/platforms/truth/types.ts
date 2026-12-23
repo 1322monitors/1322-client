@@ -65,6 +65,34 @@ export interface TruthSocialPost {
 
 // ---- Management API (REST) ----
 
+export interface TruthDashboardTracked {
+  handle: string;
+  display_name?: string;
+  uid?: string;
+  added_at?: string;
+}
+
+/** `GET /v1/dashboard`: the whole subscription in one flat call. */
+export interface TruthDashboardResponse {
+  server_id: string;
+  status: string;
+  is_lifetime: boolean;
+  /** Unix seconds. */
+  expires_at: number | null;
+  days_remaining: number | null;
+  max_tracked: number;
+  current_tracked: number;
+  remaining_slots: number;
+  rpm: number;
+  ws_enabled: boolean;
+  /** Your own stream URL, without the key; empty when WebSocket delivery is off. */
+  ws_url: string;
+  /** The WebSocket key. It is not the API key. */
+  ws_key: string;
+  discord_enabled: boolean;
+  tracked: TruthDashboardTracked[];
+}
+
 export interface TruthHealthResponse {
   status: string;
 }

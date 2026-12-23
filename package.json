@@ -1,6 +1,6 @@
 {
   "name": "1322-client",
-  "version": "0.2.0",
+  "version": "0.2.1",
   "description": "TypeScript/JavaScript client for the real-time feeds of 1322 Monitors (1322.io) for all eight sources: X (Twitter), Truth Social, Instagram, YouTube, TikTok, Binance Square, News and FOMO. Typed WebSocket events, automatic reconnect and tracked-list REST calls.",
   "keywords": [
     "1322",

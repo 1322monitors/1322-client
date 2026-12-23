@@ -33,13 +33,32 @@ export interface WebSocketNewsFeedPayload {
 
 // ---- Management API (REST) ----
 
+export interface NewsDashboardFeed {
+  name: string;
+  subscribed_at: string;
+}
+
+/** `GET /v1/dashboard`: the whole subscription in one flat call. */
 export interface NewsDashboardResponse {
+  server_id: string;
   status: string;
-  feeds: string[];
-  current: number;
+  is_lifetime: boolean;
+  /** Unix seconds. */
+  expires_at: number | null;
+  days_remaining: number | null;
   max_feeds: number;
-  ws_path: string;
+  current_feeds: number;
+  remaining_slots: number;
+  ws_enabled: boolean;
+  /** Your own stream URL, without the key; empty when WebSocket delivery is off. */
+  ws_url: string;
+  /** The WebSocket key. It is not the API key. */
   ws_key: string;
+  discord_enabled: boolean;
+  /** The feeds you are subscribed to. */
+  feeds: NewsDashboardFeed[];
+  /** Every feed name that `track()` accepts. */
+  available_feeds: string[];
 }
 
 export interface NewsSubscribeResponse {

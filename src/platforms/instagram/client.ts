@@ -2,9 +2,11 @@ import { BaseClient, type CommonClientOptions, type PlatformId } from "../../typ
 import type { EventMap } from "../../emitter.js";
 import { HttpClient } from "../../http.js";
 import { WsConnectionEngine } from "../../ws-connection.js";
+import { resolveKeyedWsUrl } from "../../ws-url.js";
 import { ConfigError } from "../../errors.js";
 import type {
   InstagramPost,
+  InstagramDashboardResponse,
   InstagramHealthResponse,
   InstagramLimitsResponse,
   InstagramListResponse,
@@ -13,14 +15,22 @@ import type {
 } from "./types.js";
 
 const DEFAULT_REST_BASE = "https://1322.io";
-const DEFAULT_WS_URL = "wss://1322.io/IG";
+const DEFAULT_WS_HOST = "wss://1322.io";
 
 export interface InstagramClientConfig extends CommonClientOptions {
   platform: "instagram";
+  /** Your Instagram API key, for REST only. The WebSocket takes the WS key and refuses the API key. */
   apiKey: string;
   restBaseUrl?: string;
-  /** Full WebSocket URL override. Defaults to wss://1322.io/IG?key=<apiKey>. */
+  /**
+   * Your own WebSocket URL. Optional -- if omitted, `connect()` reads
+   * `ws_url` and `ws_key` from `GET /v1/dashboard`. Pass the complete URL
+   * from Copy URL on the Workspace page of your dashboard (the WS key is in
+   * it), or `ws_url` together with `wsKey`.
+   */
   wsUrl?: string;
+  /** The separate WS key (`ws_key`). Added to `wsUrl` when that URL has no `key` parameter. */
+  wsKey?: string;
 }
 
 export interface InstagramClientEvents extends EventMap {
@@ -45,7 +55,7 @@ export class InstagramClient extends BaseClient<InstagramClientEvents> {
     });
 
     this.engine = new WsConnectionEngine({
-      resolveUrl: () => this.config.wsUrl ?? `${DEFAULT_WS_URL}?key=${encodeURIComponent(this.config.apiKey)}`,
+      resolveUrl: () => this.resolveWsUrl(),
       WebSocketImpl: config.WebSocketImpl,
       reconnect: config.reconnect,
       onOpen: () => this.emit("open"),
@@ -53,6 +63,19 @@ export class InstagramClient extends BaseClient<InstagramClientEvents> {
       onError: (error) => this.emit("error", error),
       onReconnecting: (info) => this.emit("reconnecting", info),
       onMessage: (data) => this.handleRawMessage(data),
+    });
+  }
+
+  private resolveWsUrl(): Promise<string> {
+    return resolveKeyedWsUrl({
+      source: "Instagram",
+      wsHost: DEFAULT_WS_HOST,
+      wsUrl: this.config.wsUrl,
+      wsKey: this.config.wsKey,
+      fetchIssued: async () => {
+        const dashboard = await this.dashboard();
+        return { url: dashboard.ws_url, key: dashboard.ws_key };
+      },
     });
   }
 
@@ -81,6 +104,11 @@ export class InstagramClient extends BaseClient<InstagramClientEvents> {
   }
 
   // ---- Management API ----
+
+  /** Everything in one flat call, including `ws_url` (without the key) and `ws_key`. */
+  dashboard(): Promise<InstagramDashboardResponse> {
+    return this.http.get<InstagramDashboardResponse>("/v1/dashboard");
+  }
 
   health(): Promise<InstagramHealthResponse> {
     return this.http.get<InstagramHealthResponse>("/v1/health");

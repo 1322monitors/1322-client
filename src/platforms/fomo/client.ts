@@ -2,6 +2,7 @@ import { BaseClient, type CommonClientOptions, type PlatformId } from "../../typ
 import type { EventMap } from "../../emitter.js";
 import { HttpClient } from "../../http.js";
 import { WsConnectionEngine } from "../../ws-connection.js";
+import { withWsKey } from "../../ws-url.js";
 import { ConfigError } from "../../errors.js";
 import type {
   FomoLiveModeFrame,
@@ -92,9 +93,7 @@ export class FomoClient extends BaseClient<FomoClientEvents> {
       base = dashboard.ws_url;
       key = dashboard.ws_key || key;
     }
-    if (new URL(base).searchParams.has("key")) return base;
-    const separator = base.includes("?") ? "&" : "?";
-    return `${base}${separator}key=${encodeURIComponent(key)}`;
+    return withWsKey(base, key);
   }
 
   private handleRawMessage(data: string): void {

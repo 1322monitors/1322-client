@@ -23,11 +23,6 @@ describe("config validation", () => {
     expect(() => createClient({ platform: "truth" })).toThrow(ConfigError);
   });
 
-  it("truth: connect() rejects when neither wsUrl nor wsPath is configured", async () => {
-    const client = createClient({ platform: "truth", apiKey: "k" });
-    await expect(client.connect()).rejects.toThrow(/wsPath/);
-  });
-
   it("instagram: requires apiKey", () => {
     // @ts-expect-error -- intentionally omitting a required field to test the runtime guard
     expect(() => createClient({ platform: "instagram" })).toThrow(ConfigError);

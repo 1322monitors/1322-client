@@ -14,9 +14,10 @@ export interface YouTubeClientConfig extends CommonClientOptions {
   /**
    * The full YouTube WebSocket URL for your account, including the WS key:
    * `ws_url` + "?key=" + `ws_key`, both returned by `GET /v1/dashboard` on
-   * https://youtube.1322.io and shown on the API access page in your 1322
-   * dashboard (see https://1322.io/docs/youtube). Required: this client does
-   * not fetch them for you yet.
+   * https://youtube.1322.io. Copy URL on the Workspace page of your 1322
+   * dashboard gives the same complete URL (see
+   * https://1322.io/docs/youtube). Required: this client does not fetch it
+   * for you yet. `ws_key` is not the API key.
    */
   wsUrl: string;
   /**
@@ -42,7 +43,7 @@ export class YouTubeClient extends BaseClient<YouTubeClientEvents> {
     super();
     if (!config.wsUrl) {
       throw new ConfigError(
-        'youtube client: `wsUrl` is required. Build it as ws_url + "?key=" + ws_key from GET /v1/dashboard on https://youtube.1322.io, or copy both from the API access page in your 1322 dashboard (see https://1322.io/docs/youtube).'
+        'youtube client: `wsUrl` is required. Build it as ws_url + "?key=" + ws_key from GET /v1/dashboard on https://youtube.1322.io, or use Copy URL on the Workspace page of your 1322 dashboard (see https://1322.io/docs/youtube).'
       );
     }
 

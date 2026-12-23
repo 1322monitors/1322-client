@@ -2,23 +2,37 @@ import { BaseClient, type CommonClientOptions, type PlatformId } from "../../typ
 import type { EventMap } from "../../emitter.js";
 import { HttpClient } from "../../http.js";
 import { WsConnectionEngine } from "../../ws-connection.js";
+import { resolveKeyedWsUrl } from "../../ws-url.js";
 import { ConfigError } from "../../errors.js";
-import type { BinancePost, PinUpdate, WsEnvelope, BinanceDashboardResponse, BinanceTrackResponse, BinanceUntrackResponse } from "./types.js";
+import type {
+  BinancePost,
+  PinUpdate,
+  WsEnvelope,
+  BinanceDashboardResponse,
+  BinanceTrackResponse,
+  BinanceUntrackResponse,
+  BinanceWsStatusResponse,
+} from "./types.js";
 
 const DEFAULT_REST_BASE = "https://binance.1322.io";
 const DEFAULT_WS_HOST = "wss://binance.1322.io";
 
 export interface BinanceClientConfig extends CommonClientOptions {
   platform: "binance";
+  /** Your Binance Square API key, for REST only. The WebSocket takes the WS key and refuses the API key. */
   apiKey: string;
   /**
-   * WebSocket path + key. Optional -- if omitted, `connect()` fetches them
-   * automatically from `GET /v1/dashboard` before opening the socket, per
-   * https://1322.io/docs.
+   * WebSocket path (e.g. "/ws/<id>") and the separate WS key ("ws_...").
+   * Optional -- whatever is omitted is read from `GET /v1/ws/status`
+   * (`ws_path`, `ws_key`) before the socket opens.
    */
   wsPath?: string;
   wsKey?: string;
-  /** Full WebSocket URL override; takes precedence over `wsPath`/`wsKey`. */
+  /**
+   * Full WebSocket URL; takes precedence over `wsPath`. Copy URL on the
+   * Workspace page of your dashboard gives it with the WS key in it. When
+   * the URL has no `key` parameter and `wsKey` is set, the key is added.
+   */
   wsUrl?: string;
   restBaseUrl?: string;
 }
@@ -57,18 +71,18 @@ export class BinanceClient extends BaseClient<BinanceClientEvents> {
     });
   }
 
-  private async resolveWsUrl(): Promise<string> {
-    if (this.config.wsUrl) return this.config.wsUrl;
-
-    let path = this.config.wsPath;
-    let key = this.config.wsKey;
-    if (!path || !key) {
-      const dashboard = await this.dashboard();
-      path = path ?? dashboard.ws_path;
-      key = key ?? dashboard.ws_key;
-    }
-    const normalizedPath = path.startsWith("/") ? path : `/${path}`;
-    return `${DEFAULT_WS_HOST}${normalizedPath}?key=${encodeURIComponent(key)}`;
+  private resolveWsUrl(): Promise<string> {
+    return resolveKeyedWsUrl({
+      source: "Binance Square",
+      wsHost: DEFAULT_WS_HOST,
+      wsUrl: this.config.wsUrl,
+      wsPath: this.config.wsPath,
+      wsKey: this.config.wsKey,
+      fetchIssued: async () => {
+        const status = await this.wsStatus();
+        return { path: status.ws_path, key: status.ws_key };
+      },
+    });
   }
 
   private handleRawMessage(data: string): void {
@@ -107,8 +121,14 @@ export class BinanceClient extends BaseClient<BinanceClientEvents> {
     return this.http.get<BinanceDashboardResponse>("/v1/dashboard");
   }
 
+  /** Your WebSocket path and WS key. Its `ws_url` already carries the key. */
+  wsStatus(): Promise<BinanceWsStatusResponse> {
+    return this.http.get<BinanceWsStatusResponse>("/v1/ws/status");
+  }
+
+  /** Usernames on your tracked list. `dashboard()` returns the full rows. */
   async list(): Promise<string[]> {
-    return (await this.dashboard()).tracked;
+    return (await this.dashboard()).tracked.map((account) => account.username);
   }
 
   track(username: string): Promise<BinanceTrackResponse> {
